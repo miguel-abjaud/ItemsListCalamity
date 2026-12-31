@@ -1,2 +1,134 @@
-<html>
-</html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calamity: estoque, craft e kits</title>
+<meta name="claude:search" content="Calculadora de craft e controle de estoque para o jogo CALAMITY do Roblox. Permite anotar itens, ver o que falta para cada receita, contar kits de personagens prontos e planejar kits.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eceef6;--card:#fff;--ink:#1b1833;--mute:#5d5a75;--line:#cfd0e0;--acc:#4a2fd0;--ok:#0d7348;--no:#b3232f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14122a;--card:#1f1c3c;--ink:#eeedfa;--mute:#aaa7c6;--line:#37335f;--acc:#a893ff;--ok:#55d39a;--no:#ff8088;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14122a;--card:#1f1c3c;--ink:#eeedfa;--mute:#aaa7c6;--line:#37335f;--acc:#a893ff;--ok:#55d39a;--no:#ff8088;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:16px}
+h1,h2,h3,.big{font-family:'Chakra Petch',system-ui,sans-serif;margin:0}
+h1{font-size:1.9rem}h2{font-size:1.2rem;margin:18px 0 8px}h3{font-size:1.05rem}
+nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--acc);margin:14px 0}
+nav a{padding:8px 14px;color:var(--ink);text-decoration:none;font-weight:600}
+nav a.on{background:var(--acc);color:var(--bg);border-radius:8px 8px 0 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)}
+.row span:first-child{flex:1}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=number]{width:72px}textarea,.wide{width:100%}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ok{color:var(--ok)}.no{color:var(--no)}.mute{color:var(--mute)}
+.tag{min-width:74px;text-align:right;font-weight:600;font-size:.85rem}
+.big{font-size:1.5rem;color:var(--acc)}
+</style></head><body><main>
+<h1>Calamity: estoque, craft e kits</h1>
+<p id="status" class="mute">Carregando dados salvos…</p>
+<nav id="nav"></nav><div id="view"></div>
+</main>
+<script>
+const RAW=`Tanto|3000|10 Iron Ore,2 Binding Cord,1 Cursed Steel
+Bow|3500|30 Wood,3 Binding Cord,6 Curse Fang
+Rapier|4000|12 Iron Ore,2 Binding Cord,1 Cursed Steel
+Katana|5000|14 Iron Ore,3 Binding Cord,1 Cursed Steel,6 Wood
+Glock|9000|6 Cursed Steel,10 Iron Ore,2 Cursed Tool Shard
+Glaive Staff|18000|8 Cursed Steel,2 Cursed Tool Shard,24 Bamboo,8 Sealing Talisman
+Mei Mei's Axe|24000|10 Cursed Steel,3 Bound Crow Feather,6 Kukuru Steel,1 Mammoth Plate
+Jet Black Blade|27000|9 Cursed Steel,3 Cursed Tool Shard,3 Scrap of Shadow,8 Sealing Talisman
+Chain of a Thousand Miles|30000|12 Cursed Steel,14 Pit Bone,2 Toji's Whetstone,1 Special Grade Core
+Playful Cloud|38000|14 Kukuru Steel,8 Binding Cord,3 Toji's Whetstone,1 Special Grade Core
+Inverted Spear of Heaven|45000|8 Cursed Tool Shard,10 Pit Bone,4 Toji's Whetstone,1 Special Grade Core
+Clawed Gauntlets|50000|20 Curse Hide,25 Cursed Ichor,3 Special Grade Fragment,3 Mammoth Plate,1 Special Grade Core
+Kamutoke|60000|14 Cursed Steel,4 Volcano Heart,4 Courage Ember,2 Special Grade Core
+Split Soul Katana|70000|24 Kukuru Steel,4 Frozen Frame,4 Toji's Whetstone,2 Special Grade Core
+Shell Charm|12000|4 Mammoth Plate,3 Binding Cord,4 Refined Fragment
+Whetstone Charm|15000|4 Toji's Whetstone,3 Binding Cord,2 Spirit Core
+Frame Charm|15000|4 Frozen Frame,3 Binding Cord,2 Spirit Core
+Ring Charm|15000|4 Rika's Ribbon,3 Binding Cord,2 Spirit Core
+Brother's Charm|15000|4 Death Painting's Blood,3 Binding Cord,2 Spirit Core
+Volcano Charm|15000|4 Volcano Heart,3 Binding Cord,2 Spirit Core
+Seed Charm|15000|4 Disaster Seed,3 Binding Cord,2 Spirit Core
+Ember Charm|15000|4 Courage Ember,3 Binding Cord,2 Spirit Core
+Nail Charm|15000|4 Black Nail,3 Binding Cord,2 Spirit Core
+Infinity Charm|15000|4 Sliver of Infinity,3 Binding Cord,2 Spirit Core
+Lens Charm|10000|3 Cracked Lens,3 Binding Cord,2 Spirit Core
+Hound Charm|10000|3 Scrap of Shadow,3 Binding Cord,2 Spirit Core
+Binding Cord|200|2 Curse Hide,1 Sealing Talisman,4 Bamboo
+Cursed Steel|250|4 Iron Ore,3 Cursed Ichor,4 Wood
+Refined Fragment|300|8 Curse Fragment,3 Cursed Ichor
+Special Grade Core|15000|2 Special Grade Fragment,1 Mammoth Plate,4 Refined Fragment`;
+const R={};RAW.split('\n').forEach(l=>{const[n,y,i]=l.split('|');R[n]={y:+y,i:i.split(',').map(s=>{const[q,...m]=s.split(' ');return[m.join(' '),+q]})}});
+const TOJI="Toji's Compression Shirt,Toji's Trousers",FULL=TOJI+",Inventory Curse,Split Soul Katana,Inverted Spear of Heaven,Chain of a Thousand Miles,Glock";
+const BASE={};[["Toji",FULL],["Toji Shibuya","Playful Cloud,"+TOJI],["Toji max","Conta restringido nível 60,"+FULL],["Naoya","Naoya's Kimono,Naoya's Hakama,Tanto"],["Gojo","Gojo's Jacket,Gojo's Slacks,Gojo's Bandages"],["Maki","Maki's Set,Split Soul Katana"],["Mei Mei","Mei Mei's Set,Mei Mei's Axe"],["Yuta","Yuta's Set,Yuta's Ring"],["Sukuna","Sukuna's Set,Sukuna's Scarf,Kamutoke"],["Choso","Choso's Set,Choso's Vest"],["Hanami","Hanami's Set,Hanami's Bud"],["Jogo","Jogo's Set,Jogo's Fur Collar"],["Megumi","Megumi's Set"],["Mahoraga","Mahoraga's Set"],["Higuruma","Higuruma's Set"],["Yaga","Yaga's Shades"]].forEach(([n,i])=>BASE[id(n)]={nome:"Kit "+n,itens:i.split(',')});
+function id(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')}
+let stock={},custom={},want={},db=null,ready=false,ups=[];
+const $=s=>document.getElementById(s);
+function h(t,a,...c){const e=document.createElement(t);Object.assign(e,a||{});e.append(...c.filter(x=>x!=null));return e}
+const kits=()=>({...BASE,...custom});
+const have=n=>stock[id(n)]||0;
+function names(){const s=new Map();const add=n=>s.has(id(n))||s.set(id(n),n);Object.entries(R).forEach(([n,r])=>{add(n);r.i.forEach(x=>add(x[0]))});["Attorney's Badge"].forEach(add);Object.values(kits()).forEach(k=>k.itens.forEach(add));return[...s.values()].sort()}
+
+// gravação: uma por documento por vez
+const pend={},busy={};
+async function save(col,key,data){const p=col+'/'+key;pend[p]={data};if(!db||busy[p])return;busy[p]=1;
+while(pend[p]){const j=pend[p];try{const d=db.doc(p);j.data?await d.set(j.data):await d.delete()}catch(e){$('status').textContent='Não foi possível salvar. Peça ao dono da página permissão para editar os dados.';$('status').className='no'}if(pend[p]===j)delete pend[p]}busy[p]=0}
+function qtyInput(map,col,key,label){const i=h('input',{type:'number',min:0,inputMode:'numeric',disabled:!ready,ariaLabel:label});
+i.oninput=()=>{const v=Math.min(99999,Math.max(0,parseInt(i.value)||0));map()[key]=v;save(col,key,{q:v});refresh()};
+ups.push(()=>{if(document.activeElement!==i)i.value=map()[key]||0;i.disabled=!ready});return i}
+const stockInput=n=>qtyInput(()=>stock,'estoque',id(n),'Tenho: '+n);
+function live(el,fn){ups.push(()=>fn(el));return el}
+
+// demanda com estoque e fabricação dos intermediários
+function solver(){const left={...stock},o={used:{},miss:{},craft:{},yen:0};const inc=(m,k,v)=>m[k]=(m[k]||0)+v;
+o.make=(n,q)=>{inc(o.craft,n,q);o.yen+=R[n].y*q;R[n].i.forEach(([m,c])=>o.need(m,c*q))};
+o.need=(n,q)=>{const k=id(n),t=Math.min(left[k]||0,q);if(t){left[k]-=t;inc(o.used,n,t)}q-=t;if(!q)return;R[n]?o.make(n,q):inc(o.miss,n,q)};return o}
+function maxMake(n){let a=0,b=10000;while(b-a>1){const m=(a+b)>>1,s=solver();s.make(n,m);Object.keys(s.miss).length?b=m:a=m}return a}
+
+function itemRow(n,q){return h('div',{className:'row'},h('span',null,(q>1?q+'x ':'')+n),stockInput(n),live(h('span',{className:'tag'}),e=>{const f=q-have(n);e.textContent=f>0?'falta '+f:'✓ ok';e.className='tag '+(f>0?'no':'ok')}))}
+const views={
+estoque:['Meu estoque',v=>{const s=h('input',{className:'wide',placeholder:'Buscar item…',ariaLabel:'Buscar item'}),g=h('div',{className:'grid'});
+const rows=names().map(n=>[n,h('div',{className:'card'},h('div',{className:'row'},h('span',null,n),stockInput(n)))]);
+rows.forEach(r=>g.append(r[1]));s.oninput=()=>rows.forEach(([n,e])=>e.hidden=!id(n).includes(id(s.value)));v.append(s,h('h2',null,'Quanto você tem de cada item'),g)}],
+craft:['Craftar',v=>{const g=h('div',{className:'grid'});Object.entries(R).forEach(([n,r])=>g.append(h('div',{className:'card'},h('h3',null,n),
+live(h('div',{className:'big'}),e=>e.textContent='Dá pra fazer: '+Math.min(...r.i.map(([m,q])=>Math.floor(have(m)/q)))),
+live(h('div',{className:'mute'}),e=>e.textContent='¥'+r.y.toLocaleString('pt-BR')+' cada. Fabricando os intermediários: '+maxMake(n)),
+...r.i.map(([m,q])=>itemRow(m,q)))));v.append(g)}],
+kits:['Kits',v=>{v.append(editor(),live(h('h2'),e=>e.textContent='Kits com pelo menos 1 pronto: '+Object.values(kits()).filter(k=>ready_(k)>0).length),h('p',{className:'mute'},'Cada kit é contado sozinho; um item repetido entre kits vale para todos eles.'));
+const g=h('div',{className:'grid'});Object.values(kits()).forEach(k=>g.append(h('div',{className:'card'},h('h3',null,k.nome),live(h('div',{className:'big'}),e=>e.textContent='Prontos: '+ready_(k)),
+...Object.entries(count(k)).map(([n,q])=>itemRow(n,q)))));v.append(g)}],
+planejar:['Preciso de…',v=>{const g=h('div',{className:'grid'});Object.entries(kits()).forEach(([key,k])=>g.append(h('div',{className:'card'},h('div',{className:'row'},h('span',null,k.nome),qtyInput(()=>want,'plano',key,'Quantos: '+k.nome)))));
+v.append(h('h2',null,'Quantos kits você precisa?'),g,live(h('div'),result))}]};
+const count=k=>k.itens.reduce((m,n)=>(m[n]=(m[n]||0)+1,m),{});
+const ready_=k=>Math.min(...Object.entries(count(k)).map(([n,q])=>Math.floor(have(n)/q)));
+function result(box){const d={};Object.entries(kits()).forEach(([key,k])=>{const t=want[key]||0;if(t)Object.entries(count(k)).forEach(([n,q])=>d[n]=(d[n]||0)+q*t)});
+if(!Object.keys(d).length){box.replaceChildren(h('p',{className:'mute'},'Coloque 1 ou mais em algum kit para ver a lista.'));return}
+const s=solver();Object.entries(d).forEach(([n,q])=>s.need(n,q));
+const card=(t,o,c)=>h('div',{className:'card'},h('h3',null,t),...(Object.keys(o).length?Object.entries(o).map(([n,q])=>h('div',{className:'row'},h('span',null,n),h('span',{className:'tag '+c},q+'x'))):[h('p',{className:'mute'},'Nada')]));
+box.replaceChildren(h('h2',null,'Custo no ferreiro: ¥'+s.yen.toLocaleString('pt-BR')),h('div',{className:'grid'},card('Já temos (vai usar)',s.used,'ok'),card('Falta dropar ou conseguir',s.miss,'no'),card('Craftar no ferreiro',s.craft,'')))}
+function editor(){const sel=h('select',{className:'wide',ariaLabel:'Kit para editar'},h('option',{value:''},'Criar kit novo'),...Object.entries(kits()).map(([k,x])=>h('option',{value:k},x.nome)));
+const nm=h('input',{className:'wide',placeholder:'Nome do kit',maxLength:60}),tx=h('textarea',{rows:6,placeholder:'Um item por linha'});
+sel.onchange=()=>{const k=kits()[sel.value];nm.value=k?k.nome:'';tx.value=k?k.itens.join('\n'):''};
+const ok=h('button',{disabled:!ready},'Salvar kit'),del=h('button',{disabled:!ready},'Excluir / restaurar padrão');
+ok.onclick=()=>{const known=new Map(names().map(n=>[id(n),n]));const itens=tx.value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>known.get(id(x))||x);const nome=nm.value.trim();if(!nome||!itens.length)return;const key=sel.value||id(nome.replace(/^kit /i,''));custom[key]={nome,itens};save('kits',key,custom[key]);draw()};
+del.onclick=()=>{if(!custom[sel.value])return;if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Clique de novo para confirmar';return}delete custom[sel.value];save('kits',sel.value,null);draw()};
+return h('details',{className:'card'},h('summary',null,'Criar ou editar kit'),sel,nm,tx,ok,' ',del)}
+function refresh(){ups.forEach(f=>f())}
+function draw(){const cur=views[location.hash.slice(1)]?location.hash.slice(1):'estoque';ups=[];
+$('nav').replaceChildren(...Object.entries(views).map(([k,[t]])=>h('a',{href:'#'+k,className:k===cur?'on':''},t)));
+$('view').replaceChildren();views[cur][1]($('view'));refresh()}
+addEventListener('hashchange',draw);draw();
+(async()=>{db=window.claude?await claude.use('db'):null;const st=$('status');
+if(!db){ready=true;st.textContent='Sem conexão com o banco: o que você digitar aqui não será salvo.';st.className='no';draw();return}
+const got={};const sub=(col,apply,redraw)=>db.collection(col).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());
+Object.entries(pend).forEach(([p,j])=>{const[c,k]=p.split('/');if(c===col)j.data?o[k]=j.data:delete o[k]});
+const changed=apply(o);got[col]=1;if(!ready&&Object.keys(got).length===3){ready=true;st.textContent='Estoque compartilhado: as mudanças ficam salvas e todos veem.';draw()}else if(redraw&&changed&&ready){const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))draw();else refresh()}else refresh()},()=>{st.textContent='Erro ao carregar os dados salvos. Abra a página de novo.';st.className='no'});
+const qs=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,+v.q||0]));
+sub('estoque',o=>{stock=qs(o)});sub('plano',o=>{want=qs(o)});
+sub('kits',o=>{const before=JSON.stringify(custom);custom={};Object.entries(o).forEach(([k,v])=>{if(Array.isArray(v.itens))custom[k]={nome:String(v.nome),itens:v.itens.map(String)}});return before!==JSON.stringify(custom)},true)})();
+</script></body></html>
