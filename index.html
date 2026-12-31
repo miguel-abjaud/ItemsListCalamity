@@ -69,7 +69,7 @@ const TOJI="Toji's Compression Shirt,Toji's Trousers",FULL=TOJI+",Inventory Curs
 const BASE={};[["Toji",FULL],["Toji Shibuya","Playful Cloud,"+TOJI],["Toji max","Conta restringido nível 60,"+FULL],["Naoya","Naoya's Kimono,Naoya's Hakama,Tanto"],["Gojo","Gojo's Jacket,Gojo's Slacks,Gojo's Bandages"],["Maki","Maki's Set,Split Soul Katana"],["Mei Mei","Mei Mei's Set,Mei Mei's Axe"],["Yuta","Yuta's Set,Yuta's Ring"],["Sukuna","Sukuna's Set,Sukuna's Scarf,Kamutoke"],["Choso","Choso's Set,Choso's Vest"],["Hanami","Hanami's Set,Hanami's Bud"],["Jogo","Jogo's Set,Jogo's Fur Collar"],["Megumi","Megumi's Set"],["Mahoraga","Mahoraga's Set"],["Higuruma","Higuruma's Set"],["Yaga","Yaga's Shades"]].forEach(([n,i])=>BASE[id(n)]={nome:"Kit "+n,itens:i.split(',')});
 function id(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')}
 const OLD={};"Maki:Turtleneck,Trousers;Mei Mei:Coat,Skirt;Yuta:White Jacket,Trousers;Sukuna:Kimono,Kimono Skirt;Choso:Robe,Trousers;Hanami:Shroud,Trousers;Jogo:Cape,Trousers;Megumi:Uniform,Trousers;Mahoraga:Marks,Hakama;Higuruma:Jacket,Trousers;Toji:Compression Shirt,Trousers;Naoya:Kimono,Hakama;Gojo:Jacket,Slacks".split(';').forEach(s=>{const[c,p]=s.split(':');OLD[id(c+"'s Set")]=p.split(',').map(x=>c+"'s "+x)});
-const ARMAS=Object.keys(R).slice(0,14),fmt=n=>n.toLocaleString('pt-BR'),LS='calamity-v1';
+const ARMAS=Object.keys(R).slice(0,14),CHARMS=Object.keys(R).filter(n=>n.endsWith(' Charm')),fmt=n=>n.toLocaleString('pt-BR'),LS='calamity-v1';
 let L={};try{L=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
 let stock=L.estoque||{},custom=L.kits||{},want=L.plano||{},price=L.preco||{},db=null,ready=false,ups=[];
 const pend=L.pend||{},busy={};
@@ -109,12 +109,12 @@ kits:['Kits',v=>{v.append(editor(),live(h('h2'),e=>e.textContent='Kits com pelo 
 const g=h('div',{className:'grid'});Object.values(kits()).forEach(k=>g.append(h('div',{className:'card'},h('h3',null,k.nome),live(h('div',{className:'big'}),e=>e.textContent='Prontos: '+ready_(k)),
 ...Object.entries(count(k)).map(([n,q])=>itemRow(n,q)))));v.append(g)}],
 planejar:['Preciso de…',v=>{const sec=(t,list)=>{const g=h('div',{className:'grid'});list.forEach(([key,nome])=>g.append(h('div',{className:'card'},h('h3',null,nome),h('label',{className:'row'},h('span',null,'Quantos'),qtyInput(()=>want,'plano',key,'Quantos: '+nome)),h('label',{className:'row'},h('span',null,'Preço de cada'),qtyInput(()=>price,'preco',key,'Preço: '+nome,true)),live(h('div',{className:'mute'}),e=>e.textContent='Subtotal: '+fmt((want[key]||0)*(price[key]||0))))));v.append(h('h2',null,t),g)};
-sec('Kits',Object.entries(kits()).map(([k,x])=>[k,x.nome]));sec('Armas avulsas',ARMAS.map(n=>['arma_'+id(n),n]));v.append(live(h('div'),result))}]};
+sec('Kits',Object.entries(kits()).map(([k,x])=>[k,x.nome]));sec('Armas avulsas',ARMAS.map(n=>['arma_'+id(n),n]));sec('Charms avulsos',CHARMS.map(n=>['arma_'+id(n),n]));v.append(live(h('div'),result))}]};
 const count=k=>k.itens.reduce((m,n)=>(m[n]=(m[n]||0)+1,m),{});
 const ready_=k=>Math.min(...Object.entries(count(k)).map(([n,q])=>Math.floor(have(n)/q)));
 function result(box){const d={};let total=0;const add=(n,q)=>d[n]=(d[n]||0)+q,take=key=>{const t=want[key]||0;total+=t*(price[key]||0);return t};
-Object.entries(kits()).forEach(([key,k])=>{const t=take(key);if(t)Object.entries(count(k)).forEach(([n,q])=>add(n,q*t))});ARMAS.forEach(n=>{const t=take('arma_'+id(n));if(t)add(n,t)});
-if(!Object.keys(d).length){box.replaceChildren(h('p',{className:'mute'},'Coloque 1 ou mais em algum kit ou arma para ver a lista.'));return}
+Object.entries(kits()).forEach(([key,k])=>{const t=take(key);if(t)Object.entries(count(k)).forEach(([n,q])=>add(n,q*t))});[...ARMAS,...CHARMS].forEach(n=>{const t=take('arma_'+id(n));if(t)add(n,t)});
+if(!Object.keys(d).length){box.replaceChildren(h('p',{className:'mute'},'Coloque 1 ou mais em algum kit, arma ou charm para ver a lista.'));return}
 const s=solver();Object.entries(d).forEach(([n,q])=>s.need(n,q));
 const card=(t,o,c)=>h('div',{className:'card'},h('h3',null,t),...(Object.keys(o).length?Object.entries(o).map(([n,q])=>h('div',{className:'row'},h('span',null,n),h('span',{className:'tag '+c},q+'x'))):[h('p',{className:'mute'},'Nada')]));
 box.replaceChildren(h('h2',null,'Valor total dos pedidos: '+fmt(total)),h('h2',null,'Custo no ferreiro: ¥'+fmt(s.yen)+(s.craft['Verdict Charm']?' (sem o Verdict Charm)':'')),h('div',{className:'grid'},card('Já temos (vai usar)',s.used,'ok'),card('Falta dropar ou conseguir',s.miss,'no'),card('Craftar no ferreiro',s.craft,'')))}
