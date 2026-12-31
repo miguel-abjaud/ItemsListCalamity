@@ -30,8 +30,12 @@ button{cursor:pointer;font-weight:600}
 </style></head><body><main>
 <h1>Calamity: estoque, craft e kits</h1>
 <p id="status" class="mute">Carregando dados salvos…</p>
+<form id="grupo"><input id="codigo" size="30" maxlength="60" placeholder="Código do grupo (12 ou mais)" aria-label="Código do grupo"> <button>Entrar no grupo</button></form>
 <nav id="nav"></nav><div id="view"></div>
 </main>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
 <script>
 const RAW=`Tanto|3000|10 Iron Ore,2 Binding Cord,1 Cursed Steel
 Bow|3500|30 Wood,3 Binding Cord,6 Curse Fang
@@ -69,7 +73,7 @@ const TOJI="Toji's Compression Shirt,Toji's Trousers",FULL=TOJI+",Inventory Curs
 const BASE={};[["Toji",FULL],["Toji Shibuya","Playful Cloud,"+TOJI],["Toji max","Conta restringido nível 60,"+FULL],["Naoya","Naoya's Kimono,Naoya's Hakama,Tanto"],["Gojo","Gojo's Jacket,Gojo's Slacks,Gojo's Bandages"],["Maki","Maki's Set,Split Soul Katana"],["Mei Mei","Mei Mei's Set,Mei Mei's Axe"],["Yuta","Yuta's Set,Yuta's Ring"],["Sukuna","Sukuna's Set,Sukuna's Scarf,Kamutoke"],["Choso","Choso's Set,Choso's Vest"],["Hanami","Hanami's Set,Hanami's Bud"],["Jogo","Jogo's Set,Jogo's Fur Collar"],["Megumi","Megumi's Set"],["Mahoraga","Mahoraga's Set"],["Higuruma","Higuruma's Set"],["Yaga","Yaga's Shades"]].forEach(([n,i])=>BASE[id(n)]={nome:"Kit "+n,itens:i.split(',')});
 function id(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')}
 const OLD={};"Maki:Turtleneck,Trousers;Mei Mei:Coat,Skirt;Yuta:White Jacket,Trousers;Sukuna:Kimono,Kimono Skirt;Choso:Robe,Trousers;Hanami:Shroud,Trousers;Jogo:Cape,Trousers;Megumi:Uniform,Trousers;Mahoraga:Marks,Hakama;Higuruma:Jacket,Trousers;Toji:Compression Shirt,Trousers;Naoya:Kimono,Hakama;Gojo:Jacket,Slacks".split(';').forEach(s=>{const[c,p]=s.split(':');OLD[id(c+"'s Set")]=p.split(',').map(x=>c+"'s "+x)});
-const ARMAS=Object.keys(R).slice(0,14),CHARMS=Object.keys(R).filter(n=>n.endsWith(' Charm')),fmt=n=>n.toLocaleString('pt-BR'),LS='calamity-v1';
+const ARMAS=Object.keys(R).slice(0,14),CHARMS=Object.keys(R).filter(n=>n.endsWith(' Charm')),fmt=n=>n.toLocaleString('pt-BR'),CODIGO=(()=>{try{return localStorage.getItem('calamity-codigo')||''}catch(e){return ''}})(),LS='calamity-v1'+(CODIGO?':'+CODIGO:'');
 let L={};try{L=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
 let stock=L.estoque||{},custom=L.kits||{},want=L.plano||{},price=L.preco||{},db=null,ready=false,ups=[];
 const pend=L.pend||{},busy={};
@@ -129,14 +133,18 @@ function refresh(){ups.forEach(f=>f())}
 function draw(){const cur=views[location.hash.slice(1)]?location.hash.slice(1):'estoque';ups=[];
 $('nav').replaceChildren(...Object.entries(views).map(([k,[t]])=>h('a',{href:'#'+k,className:k===cur?'on':''},t)));
 $('view').replaceChildren();views[cur][1]($('view'));refresh()}
+$('codigo').value=CODIGO;
+$('grupo').onsubmit=e=>{e.preventDefault();const c=$('codigo').value.trim();if(c&&!/^[A-Za-z0-9-]{12,60}$/.test(c)){status('O código precisa ter de 12 a 60 letras, números ou hífens.',1);return}try{localStorage.setItem('calamity-codigo',c)}catch(e){}location.reload()};
 addEventListener('hashchange',draw);draw();
-(async()=>{db=window.claude?await claude.use('db'):null;const st=$('status');
+(async()=>{const cfg=window.firebaseConfig,configurado=cfg&&cfg.projectId&&cfg.projectId!=='COLE_AQUI';
+if(configurado&&CODIGO&&window.firebase){firebase.initializeApp(cfg);const fs=firebase.firestore(),base='grupos/'+CODIGO+'/';db={doc:x=>fs.doc(base+x),collection:x=>fs.collection(base+x)}}
+let enviado=false;const st=$('status');
 const local=t=>{ready=true;status(t,1);draw()};
-if(!db){local('Salvo só neste navegador: o espaço compartilhado está indisponível.');return}
+if(!db){local(!configurado?'Salvo só neste navegador: falta preencher o config.js.':!CODIGO?'Salvo só neste navegador: digite o código do grupo para compartilhar.':'Salvo só neste navegador: o Firebase não carregou.');return}
 setTimeout(()=>{if(!ready)local('Espaço compartilhado demorando: usando os dados deste navegador.')},10000);
 const got={};const sub=(col,apply,redraw)=>db.collection(col).onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;const o={};s.docs.forEach(d=>o[d.id]=d.data());
 Object.entries(pend).forEach(([p,j])=>{const[c,k]=p.split('/');if(c===col)j.data?o[k]=j.data:delete o[k]});
-const changed=apply(o);persist();got[col]=1;if(!ready&&Object.keys(got).length===4){ready=true;status('Salvo neste navegador e no espaço compartilhado.');draw()}else if(redraw&&changed&&ready){const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))draw();else refresh()}else refresh()},()=>local('Não foi possível ler o espaço compartilhado: usando os dados deste navegador.'));
+const changed=apply(o);persist();got[col]=1;if(!enviado&&Object.keys(got).length===4){enviado=ready=true;status('Conectado ao grupo: as mudanças são compartilhadas.');Object.entries(pend).forEach(([x,j])=>{const[c,k]=x.split('/');save(c,k,j.data)});draw()}else if(redraw&&changed&&ready){const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))draw();else refresh()}else refresh()},()=>local('Não foi possível ler o espaço compartilhado: usando os dados deste navegador. Confira o código e as regras do Firestore.'));
 const qs=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,+v.q||0]));
 sub('estoque',o=>{stock=qs(o)});sub('plano',o=>{want=qs(o)});sub('preco',o=>{price=qs(o)});
 sub('kits',o=>{const before=JSON.stringify(custom);custom={};Object.entries(o).forEach(([k,v])=>{if(Array.isArray(v.itens))custom[k]={nome:String(v.nome),itens:v.itens.map(String)}});return before!==JSON.stringify(custom)},true)})();
